@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💜 My Notes Organizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Variables ---------- */
+  :root{
+    --bg1:#f3e8ff;
+    --bg2:#e9d5ff;
+    --purple-deep:#8b5cf6;
+    --purple-dark:#6d28d9;
+    --purple-mid:#a78bfa;
+    --purple-light:#f5ecff;
+    --sticky1:#f5d0fe;
+    --sticky2:#e9d5ff;
+    --sticky3:#ddd6fe;
+    --sticky4:#fbcfe8;
+    --text-dark:#4c1d95;
+    --shadow:rgba(139,92,246,0.25);
+    --danger:#f472b6;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Poppins', sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2) 60%, #fce7f3);
+    color:var(--text-dark);
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* ---------- Floating stars background ---------- */
+  #stars{
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    pointer-events:none;
+    z-index:0;
+    overflow:hidden;
+  }
+  .star{
+    position:absolute;
+    color:#fff;
+    opacity:0.8;
+    animation:floatUp linear infinite;
+    filter:drop-shadow(0 0 4px #d8b4fe);
+  }
+  @keyframes floatUp{
+    0%{ transform:translateY(0) rotate(0deg); opacity:0; }
+    10%{ opacity:0.9; }
+    90%{ opacity:0.9; }
+    100%{ transform:translateY(-110vh) rotate(360deg); opacity:0; }
+  }
+
+  /* ---------- Layout ---------- */
+  .wrapper{
+    position:relative;
+    z-index:1;
+    max-width:900px;
+    margin:0 auto;
+    padding:32px 20px 80px;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:28px;
+  }
+
+  header h1{
+    font-family:'Patrick Hand', cursive;
+    font-size:3rem;
+    color:var(--purple-dark);
+    margin:0 0 4px;
+    text-shadow:2px 2px 0 #fff, 4px 4px 0 var(--shadow);
+  }
+
+  header p{
+    font-family:'Patrick Hand', cursive;
+    font-size:1.2rem;
+    color:var(--purple-deep);
+    margin:0;
+  }
+
+  /* ---------- Card containers ---------- */
+  .panel{
+    background:rgba(255,255,255,0.6);
+    backdrop-filter:blur(10px);
+    border-radius:28px;
+    padding:24px;
+    margin-bottom:26px;
+    box-shadow:0 8px 24px var(--shadow);
+    border:2px solid #ffffffaa;
+  }
+
+  /* ---------- Form ---------- */
+  .form-row{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  label{
+    font-family:'Patrick Hand', cursive;
+    font-size:1.15rem;
+    color:var(--purple-dark);
+  }
+
+  input[type="text"], textarea{
+    width:100%;
+    border:2px solid var(--purple-mid);
+    border-radius:16px;
+    padding:12px 16px;
+    font-family:'Poppins', sans-serif;
+    font-size:1rem;
+    background:#fff;
+    color:var(--text-dark);
+    transition:0.25s ease;
+    resize:vertical;
+  }
+
+  input[type="text"]:focus, textarea:focus{
+    outline:none;
+    border-color:var(--purple-dark);
+    box-shadow:0 0 0 4px rgba(139,92,246,0.2);
+    transform:translateY(-1px);
+  }
+
+  textarea{ min-height:90px; }
+
+  /* ---------- Buttons ---------- */
+  button{
+    font-family:'Patrick Hand', cursive;
+    font-size:1.1rem;
+    letter-spacing:0.5px;
+    border:none;
+    border-radius:18px;
+    padding:12px 22px;
+    cursor:pointer;
+    transition:transform 0.18s ease, box-shadow 0.18s ease, background 0.3s ease;
+    box-shadow:0 4px 0 var(--purple-dark);
+  }
+
+  button:active{
+    transform:translateY(3px);
+    box-shadow:0 1px 0 var(--purple-dark);
+  }
+
+  .btn-primary{
+    background:linear-gradient(135deg, var(--purple-mid), var(--purple-deep));
+    color:#fff;
+    align-self:flex-start;
+  }
+  .btn-primary:hover{ transform:translateY(-2px) scale(1.03); }
+
+  .btn-danger{
+    background:var(--danger);
+    color:#fff;
+    box-shadow:0 4px 0 #db2777;
+    padding:8px 14px;
+    font-size:0.95rem;
+  }
+  .btn-danger:hover{ transform:translateY(-2px) scale(1.05); }
+  .btn-danger:active{ box-shadow:0 1px 0 #db2777; }
+
+  /* ---------- Search ---------- */
+  .search-wrap{
+    position:relative;
+  }
+  .search-wrap input{
+    padding-left:42px;
+  }
+  .search-icon{
+    position:absolute;
+    left:14px;
+    top:50%;
+    transform:translateY(-50%);
+    font-size:1.1rem;
+    pointer-events:none;
+  }
+
+  /* ---------- Notes grid ---------- */
+  #notesGrid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+    gap:20px;
+  }
+
+  .note-card{
+    position:relative;
+    border-radius:18px;
+    padding:18px 16px 50px;
+    min-height:140px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.12);
+    transform:rotate(var(--rot, -1.5deg));
+    transition:transform 0.25s ease, box-shadow 0.25s ease;
+    animation:popIn 0.35s ease;
+  }
+
+  .note-card:hover{
+    transform:rotate(0deg) translateY(-4px) scale(1.02);
+    box-shadow:0 12px 22px rgba(0,0,0,0.18);
+  }
+
+  @keyframes popIn{
+    0%{ opacity:0; transform:scale(0.8) rotate(0deg); }
+    100%{ opacity:1; transform:scale(1) rotate(var(--rot, -1.5deg)); }
+  }
+
+  .note-card h3{
+    font-family:'Patrick Hand', cursive;
+    font-size:1.4rem;
+    margin:0 0 8px;
+    word-break:break-word;
+  }
+
+  .note-card p{
+    font-family:'Patrick Hand', cursive;
+    font-size:1.05rem;
+    line-height:1.4;
+    margin:0;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+
+  .note-card .delete-btn{
+    position:absolute;
+    bottom:12px;
+    right:14px;
+  }
+
+  .note-card .pin{
+    position:absolute;
+    top:-10px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:1.4rem;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,0.3));
+  }
+
+  /* sticky note color variants */
+  .c1{ background:var(--sticky1); --rot:-2deg; }
+  .c2{ background:var(--sticky2); --rot:1.5deg; }
+  .c3{ background:var(--sticky3); --rot:-1deg; }
+  .c4{ background:var(--sticky4); --rot:2deg; }
+
+  /* ---------- Empty state ---------- */
+  #emptyState{
+    text-align:center;
+    padding:40px 20px;
+    font-family:'Patrick Hand', cursive;
+    color:var(--purple-deep);
+    display:none;
+  }
+  #emptyState .emoji{
+    font-size:3rem;
+    display:block;
+    margin-bottom:8px;
+    animation:sway 3s ease-in-out infinite;
+  }
+  @keyframes sway{
+    0%,100%{ transform:rotate(-6deg); }
+    50%{ transform:rotate(6deg); }
+  }
+
+  /* ---------- Toast (confirm delete) ---------- */
+  .modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(76,29,149,0.35);
+    backdrop-filter:blur(3px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+  }
+  .modal-overlay.show{ display:flex; }
+
+  .modal-box{
+    background:#fff;
+    border-radius:22px;
+    padding:26px 28px;
+    max-width:320px;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,0.25);
+    animation:popIn 0.25s ease;
+  }
+  .modal-box p{
+    font-family:'Patrick Hand', cursive;
+    font-size:1.2rem;
+    margin:0 0 18px;
+    color:var(--text-dark);
+  }
+  .modal-actions{
+    display:flex;
+    gap:12px;
+    justify-content:center;
+  }
+  .btn-cancel{
+    background:#e5e7eb;
+    color:#374151;
+    box-shadow:0 4px 0 #9ca3af;
+  }
+  .btn-cancel:active{ box-shadow:0 1px 0 #9ca3af; }
+
+  footer{
+    text-align:center;
+    font-family:'Patrick Hand', cursive;
+    color:var(--purple-deep);
+    opacity:0.75;
+    margin-top:20px;
+    font-size:0.95rem;
+  }
+
+  @media (max-width:480px){
+    header h1{ font-size:2.2rem; }
+    .panel{ padding:18px; border-radius:20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating stars background (populated by JS) -->
+<div id="stars"></div>
+
+<div class="wrapper">
+  <header>
+    <h1>💜 My Notes</h1>
+    <p>a cozy little place to keep your thoughts ✨</p>
+  </header>
+
+  <!-- Add Note Panel -->
+  <section class="panel">
+    <form id="noteForm" class="form-row">
+      <div>
+        <label for="titleInput">✏️ Title</label><br>
+        <input type="text" id="titleInput" placeholder="Give your note a name..." maxlength="60">
+      </div>
+      <div>
+        <label for="contentInput">📝 Content</label><br>
+        <textarea id="contentInput" placeholder="Write your note here..."></textarea>
+      </div>
+      <button type="submit" class="btn-primary">➕ Add Note</button>
+    </form>
+  </section>
+
+  <!-- Search Panel -->
+  <section class="panel">
+    <label for="searchInput">🔍 Search Notes</label>
+    <div class="search-wrap" style="margin-top:8px;">
+      <span class="search-icon">🔎</span>
+      <input type="text" id="searchInput" placeholder="Search by title or content...">
+    </div>
+  </section>
+
+  <!-- Notes list -->
+  <section id="notesGrid"></section>
+
+  <div id="emptyState">
+    <span class="emoji">🌙</span>
+    No notes yet... start writing something cute!
+  </div>
+
+  <footer>made with 💜 &mdash; your thoughts, safely tucked in Local Storage</footer>
+</div>
+
+<!-- Confirm delete modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <p id="modalText">Delete this note? 🥺</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="cancelDelete">Keep it</button>
+      <button class="btn-danger" id="confirmDelete">Delete 💔</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================
+   NOTES ORGANIZER - Vanilla JS
+   Handles: add, view, search, delete, localStorage persistence
+   ========================================================== */
+
+// ---------- State ----------
+const STORAGE_KEY = 'notesOrganizerData';
+let notes = loadNotes();          // array of {id, title, content}
+let searchQuery = '';             // current search text
+let pendingDeleteId = null;       // note id awaiting delete confirmation
+
+// ---------- DOM references ----------
+const noteForm = document.getElementById('noteForm');
+const titleInput = document.getElementById('titleInput');
+const contentInput = document.getElementById('contentInput');
+const searchInput = document.getElementById('searchInput');
+const notesGrid = document.getElementById('notesGrid');
+const emptyState = document.getElementById('emptyState');
+const modalOverlay = document.getElementById('modalOverlay');
+const cancelDelete = document.getElementById('cancelDelete');
+const confirmDelete = document.getElementById('confirmDelete');
+
+// Color + pin variety for sticky note look
+const colorClasses = ['c1', 'c2', 'c3', 'c4'];
+const pins = ['📌','💜','⭐','🎀'];
+
+// ---------- Persistence ----------
+function loadNotes(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){
+    console.warn('Could not load notes, starting fresh.', e);
+    return [];
+  }
+}
+
+function saveNotes(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+}
+
+// ---------- Rendering ----------
+function render(){
+  const query = searchQuery.trim().toLowerCase();
+
+  // Filter notes based on search query (title or content)
+  const visibleNotes = query
+    ? notes.filter(n =>
+        n.title.toLowerCase().includes(query) ||
+        n.content.toLowerCase().includes(query))
+    : notes;
+
+  notesGrid.innerHTML = '';
+
+  if(visibleNotes.length === 0){
+    emptyState.style.display = 'block';
+    emptyState.querySelector('.emoji').textContent = query ? '🔍' : '🌙';
+    emptyState.lastChild.textContent = query
+      ? `No notes match "${searchQuery}"... try another word!`
+      : 'No notes yet... start writing something cute!';
+  } else {
+    emptyState.style.display = 'none';
+  }
+
+  visibleNotes.forEach((note, idx) => {
+    const card = document.createElement('div');
+    card.className = `note-card ${colorClasses[idx % colorClasses.length]}`;
+
+    const pin = document.createElement('span');
+    pin.className = 'pin';
+    pin.textContent = pins[idx % pins.length];
+
+    const title = document.createElement('h3');
+    title.textContent = note.title;
+
+    const content = document.createElement('p');
+    content.textContent = note.content;
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-btn';
+    delBtn.textContent = '🗑️';
+    delBtn.title = 'Delete note';
+    delBtn.addEventListener('click', () => askDelete(note.id, note.title));
+
+    card.append(pin, title, content, delBtn);
+    notesGrid.appendChild(card);
+  });
+}
+
+// ---------- Add note ----------
+noteForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+
+  const title = titleInput.value.trim();
+  const content = contentInput.value.trim();
+
+  if(!title){
+    titleInput.focus();
+    titleInput.style.borderColor = '#f472b6';
+    setTimeout(() => titleInput.style.borderColor = '', 900);
+    return;
+  }
+
+  const newNote = {
+    id: Date.now().toString() + Math.random().toString(16).slice(2),
+    title,
+    content
+  };
+
+  notes.unshift(newNote); // newest note first
+  saveNotes();
+  render();
+
+  noteForm.reset();
+  titleInput.focus();
+});
+
+// ---------- Search (instant, updates while typing) ----------
+searchInput.addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  render();
+});
+
+// ---------- Delete with confirmation ----------
+function askDelete(id, title){
+  pendingDeleteId = id;
+  document.getElementById('modalText').textContent = `Delete "${title}"? 🥺`;
+  modalOverlay.classList.add('show');
+}
+
+cancelDelete.addEventListener('click', () => {
+  pendingDeleteId = null;
+  modalOverlay.classList.remove('show');
+});
+
+confirmDelete.addEventListener('click', () => {
+  if(pendingDeleteId !== null){
+    notes = notes.filter(n => n.id !== pendingDeleteId);
+    saveNotes();
+    render();
+  }
+  pendingDeleteId = null;
+  modalOverlay.classList.remove('show');
+});
+
+// close modal by clicking outside the box
+modalOverlay.addEventListener('click', (e) => {
+  if(e.target === modalOverlay){
+    pendingDeleteId = null;
+    modalOverlay.classList.remove('show');
+  }
+});
+
+// ---------- Floating stars background ----------
+function createStars(){
+  const starsContainer = document.getElementById('stars');
+  const starCount = 25;
+  const symbols = ['✦','✧','⋆','☆','✩'];
+
+  for(let i = 0; i < starCount; i++){
+    const star = document.createElement('span');
+    star.className = 'star';
+    star.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+
+    const size = 10 + Math.random() * 18;
+    star.style.fontSize = `${size}px`;
+    star.style.left = `${Math.random() * 100}%`;
+    star.style.top = `${100 + Math.random() * 20}%`;
+
+    const duration = 8 + Math.random() * 12;
+    const delay = Math.random() * 10;
+    star.style.animationDuration = `${duration}s`;
+    star.style.animationDelay = `${delay}s`;
+
+    starsContainer.appendChild(star);
+  }
+}
+
+// ---------- Init ----------
+createStars();
+render();
+</script>
+
+</body>
+</html>
