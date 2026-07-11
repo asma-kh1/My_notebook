@@ -348,11 +348,11 @@
   <section class="panel">
     <form id="noteForm" class="form-row">
       <div>
-        <label for="titleInput">✏️ ناونیشان</label><br>
+        <label for="titleInput"> ناونیشان ✏️</label><br>
         <input type="text" id="titleInput" placeholder="ناونیشانێک بۆ بیرۆکەکەت دابنێ..." maxlength="60">
       </div>
       <div>
-        <label for="contentInput">📝 ناوەڕۆک</label><br>
+        <label for="contentInput"> ناوەڕۆک 📝</label><br>
         <textarea id="contentInput" placeholder="تێبینییەکەت لێرە بنووسە..."></textarea>
       </div>
       <button type="submit" class="btn-primary">➕ زیادکردنی بیرۆکە</button>
@@ -361,7 +361,7 @@
 
   <!-- Search Panel -->
   <section class="panel">
-    <label for="searchInput">🔍 گەڕان لە تێبینییەکان</label>
+    <label for="searchInput"> گەڕان لە تێبینییەکان 🔍</label>
     <div class="search-wrap" style="margin-top:8px;">
       <span class="search-icon">🔎</span>
       <input type="text" id="searchInput" placeholder="بگەڕێ لە ڕێگەی ناونیشان یان ناوەڕۆکەوە...">
@@ -376,7 +376,7 @@
     هیچ تێبینییەک نییە... دەست بکە بە نووسینی شتێکی جوان!
   </div>
 
-  <footer> asma💜لە لایەن  &mdash;mini app بیرۆکەکانت بە سەلامەتی پارێزراون لە نێو مێشکی  </footer>
+  <footer> 💜لە لایەن asma  &mdash; بیرۆکەکانت بە سەلامەتی پارێزراون لە نێو مێشکی mini app </footer>
 </div>
 
 <!-- Confirm delete modal -->
@@ -471,7 +471,7 @@ function render(){
 
     const delBtn = document.createElement('button');
     delBtn.className = 'delete-btn';
-    delBtn.textContent = '🗑️بیرۆکەکە بخە تەنەکەی خۆل';
+    delBtn.textContent = 'بیرۆکەکە بخە تەنەکەی خۆل 🗑️';
     delBtn.title = '';
     delBtn.addEventListener('click', () => askDelete(note.id, note.title));
 
@@ -517,7 +517,7 @@ searchInput.addEventListener('input', (e) => {
 // ---------- Delete with confirmation ----------
 function askDelete(id, title){
   pendingDeleteId = id;
-  document.getElementById('modalText').textContent = `تێبینی "${title}"  🥺دڵنیای بسڕێتەوە؟`;
+  document.getElementById('modalText').textContent = `تێبینی "${title}"  دڵنیای بسڕێتەوە؟ 🥺`;
   modalOverlay.classList.add('show');
 }
 
