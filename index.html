@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ku" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>💜 My Notes Organizer</title>
+<title>💜 ڕێکخەری بیرۆکەکانم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -174,11 +174,13 @@
     position:relative;
   }
   .search-wrap input{
-    padding-left:42px;
+    padding-right:42px;
+    padding-left:16px;
   }
   .search-icon{
     position:absolute;
-    left:14px;
+    right:14px;
+    left:auto;
     top:50%;
     transform:translateY(-50%);
     font-size:1.1rem;
@@ -232,7 +234,14 @@
   .note-card .delete-btn{
     position:absolute;
     bottom:12px;
-    right:14px;
+    left:14px;
+    right:auto;
+    background:none;
+    box-shadow:none;
+    padding:0;
+  }
+  .note-card .delete-btn:active{
+    transform:scale(0.9);
   }
 
   .note-card .pin{
@@ -331,31 +340,31 @@
 
 <div class="wrapper">
   <header>
-    <h1>💜 My Notes</h1>
-    <p>a cozy little place to keep your thoughts ✨</p>
+    <h1>💜 تێبینییەکانم</h1>
+    <p>کۆڵانێکی بچووک بۆ بیرۆکەکانم ✨</p>
   </header>
 
   <!-- Add Note Panel -->
   <section class="panel">
     <form id="noteForm" class="form-row">
       <div>
-        <label for="titleInput">✏️ Title</label><br>
-        <input type="text" id="titleInput" placeholder="Give your note a name..." maxlength="60">
+        <label for="titleInput">✏️ ناونیشان</label><br>
+        <input type="text" id="titleInput" placeholder="ناونیشانێک بۆ بیرۆکەکەت دابنێ..." maxlength="60">
       </div>
       <div>
-        <label for="contentInput">📝 Content</label><br>
-        <textarea id="contentInput" placeholder="Write your note here..."></textarea>
+        <label for="contentInput">📝 ناوەڕۆک</label><br>
+        <textarea id="contentInput" placeholder="تێبینییەکەت لێرە بنووسە..."></textarea>
       </div>
-      <button type="submit" class="btn-primary">➕ Add Note</button>
+      <button type="submit" class="btn-primary">➕ زیادکردنی بیرۆکە</button>
     </form>
   </section>
 
   <!-- Search Panel -->
   <section class="panel">
-    <label for="searchInput">🔍 Search Notes</label>
+    <label for="searchInput">🔍 گەڕان لە تێبینییەکان</label>
     <div class="search-wrap" style="margin-top:8px;">
       <span class="search-icon">🔎</span>
-      <input type="text" id="searchInput" placeholder="Search by title or content...">
+      <input type="text" id="searchInput" placeholder="بگەڕێ لە ڕێگەی ناونیشان یان ناوەڕۆکەوە...">
     </div>
   </section>
 
@@ -364,19 +373,19 @@
 
   <div id="emptyState">
     <span class="emoji">🌙</span>
-    No notes yet... start writing something cute!
+    هیچ تێبینییەک نییە... دەست بکە بە نووسینی شتێکی جوان!
   </div>
 
-  <footer>made with 💜 &mdash; your thoughts, safely tucked in Local Storage</footer>
+  <footer>دروستکراوە بە 💜 &mdash; بیرۆکەکانت بە سەلامەتی لە نێو Local Storage پارێزراون</footer>
 </div>
 
 <!-- Confirm delete modal -->
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal-box">
-    <p id="modalText">Delete this note? 🥺</p>
+    <p id="modalText">ئەم تێبینییە دەسڕیتەوە؟ 🥺</p>
     <div class="modal-actions">
-      <button class="btn-cancel" id="cancelDelete">Keep it</button>
-      <button class="btn-danger" id="confirmDelete">Delete 💔</button>
+      <button class="btn-cancel" id="cancelDelete">بمێنێتەوە</button>
+      <button class="btn-danger" id="confirmDelete">سڕینەوە 💔</button>
     </div>
   </div>
 </div>
@@ -440,8 +449,8 @@ function render(){
     emptyState.style.display = 'block';
     emptyState.querySelector('.emoji').textContent = query ? '🔍' : '🌙';
     emptyState.lastChild.textContent = query
-      ? `No notes match "${searchQuery}"... try another word!`
-      : 'No notes yet... start writing something cute!';
+      ? `هیچ تێبینییەک نەدۆزرایەوە کە بگونجێت لەگەڵ "${searchQuery}"... وشەیەکی تر تاقیکەرەوە!`
+      : 'هیچ تێبینییەک نییە... دەست بکە بە نووسینی بیرۆکەکی واو !';
   } else {
     emptyState.style.display = 'none';
   }
@@ -462,8 +471,8 @@ function render(){
 
     const delBtn = document.createElement('button');
     delBtn.className = 'delete-btn';
-    delBtn.textContent = '🗑️';
-    delBtn.title = 'Delete note';
+    delBtn.textContent = '🗑️بیرۆکەکە بۆ تەنەکەی خۆل';
+    delBtn.title = '';
     delBtn.addEventListener('click', () => askDelete(note.id, note.title));
 
     card.append(pin, title, content, delBtn);
@@ -508,7 +517,7 @@ searchInput.addEventListener('input', (e) => {
 // ---------- Delete with confirmation ----------
 function askDelete(id, title){
   pendingDeleteId = id;
-  document.getElementById('modalText').textContent = `Delete "${title}"? 🥺`;
+  document.getElementById('modalText').textContent = `تێبینی "${title}"  🥺دڵنیای بسڕێتەوە؟`;
   modalOverlay.classList.add('show');
 }
 
