@@ -376,7 +376,7 @@
     هیچ تێبینییەک نییە... دەست بکە بە نووسینی شتێکی جوان!
   </div>
 
-  <footer>دروستکراوە بە 💜 &mdash; بیرۆکەکانت بە سەلامەتی لە نێو Local Storage پارێزراون</footer>
+  <footer> asma💜لە لایەن  &mdash;mini app بیرۆکەکانت بە سەلامەتی پارێزراون لە نێو مێشکی  </footer>
 </div>
 
 <!-- Confirm delete modal -->
@@ -449,7 +449,7 @@ function render(){
     emptyState.style.display = 'block';
     emptyState.querySelector('.emoji').textContent = query ? '🔍' : '🌙';
     emptyState.lastChild.textContent = query
-      ? `هیچ تێبینییەک نەدۆزرایەوە کە بگونجێت لەگەڵ "${searchQuery}"... وشەیەکی تر تاقیکەرەوە!`
+      ? `هیچ تێبینییەک نەدۆزرایەوە کە بگونجێت لەگەڵ "${searchQuery}"... وشەیەکی تر تاقیکەوە!`
       : 'هیچ تێبینییەک نییە... دەست بکە بە نووسینی بیرۆکەکی واو !';
   } else {
     emptyState.style.display = 'none';
@@ -471,7 +471,7 @@ function render(){
 
     const delBtn = document.createElement('button');
     delBtn.className = 'delete-btn';
-    delBtn.textContent = '🗑️بیرۆکەکە بۆ تەنەکەی خۆل';
+    delBtn.textContent = '🗑️بیرۆکەکە بخە تەنەکەی خۆل';
     delBtn.title = '';
     delBtn.addEventListener('click', () => askDelete(note.id, note.title));
 
