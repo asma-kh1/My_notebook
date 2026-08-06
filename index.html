@@ -201,13 +201,26 @@
     min-height:140px;
     box-shadow:0 6px 14px rgba(0,0,0,0.12);
     transform:rotate(var(--rot, -1.5deg));
-    transition:transform 0.25s ease, box-shadow 0.25s ease;
+    transition:transform 0.25s ease, box-shadow 0.25s ease, opacity 0.2s ease;
     animation:popIn 0.35s ease;
+    cursor:grab;
   }
 
   .note-card:hover{
     transform:rotate(0deg) translateY(-4px) scale(1.02);
     box-shadow:0 12px 22px rgba(0,0,0,0.18);
+  }
+
+  /* ===== Drag and Drop ===== */
+  /* Style applied to the card currently being dragged */
+  .note-card.dragging{
+    opacity:0.45;
+    cursor:grabbing;
+  }
+  /* Style applied to a card being hovered over while dragging another one */
+  .note-card.drag-over{
+    outline:3px dashed var(--purple-dark);
+    outline-offset:2px;
   }
 
   @keyframes popIn{
@@ -253,11 +266,87 @@
     filter:drop-shadow(0 2px 2px rgba(0,0,0,0.3));
   }
 
-  /* sticky note color variants */
-  .c1{ background:var(--sticky1); --rot:-2deg; }
-  .c2{ background:var(--sticky2); --rot:1.5deg; }
-  .c3{ background:var(--sticky3); --rot:-1deg; }
-  .c4{ background:var(--sticky4); --rot:2deg; }
+  /* ===== Date & Time ===== */
+  /* Small, cute, slightly transparent timestamp shown at the bottom of each note */
+  .note-date{
+    position:absolute;
+    bottom:12px;
+    right:14px;
+    left:auto;
+    font-family:'Patrick Hand', cursive;
+    font-size:0.78rem;
+    opacity:0.55;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    max-width:60%;
+    text-align:left;
+  }
+
+  /* ===== Edit Note ===== */
+  /* Row that holds the Edit / Save / Cancel buttons on a note card */
+  .note-actions{
+    position:absolute;
+    bottom:12px;
+    left:14px;
+    right:auto;
+    display:flex;
+    gap:8px;
+  }
+  .btn-icon{
+    background:none;
+    box-shadow:none;
+    padding:0;
+    font-size:1.05rem;
+    line-height:1;
+  }
+  .btn-icon:active{ transform:scale(0.9); }
+
+  /* Editable fields shown inside a note card while editing */
+  .edit-title-input{
+    width:100%;
+    border:2px solid var(--purple-mid);
+    border-radius:12px;
+    padding:6px 10px;
+    font-family:'Patrick Hand', cursive;
+    font-size:1.25rem;
+    background:#fff;
+    color:var(--text-dark);
+    margin-bottom:8px;
+  }
+  .edit-content-textarea{
+    width:100%;
+    border:2px solid var(--purple-mid);
+    border-radius:12px;
+    padding:8px 10px;
+    font-family:'Patrick Hand', cursive;
+    font-size:1rem;
+    background:#fff;
+    color:var(--text-dark);
+    min-height:70px;
+    resize:vertical;
+  }
+  .edit-actions{
+    display:flex;
+    gap:10px;
+    margin-top:10px;
+  }
+  .btn-save{
+    background:linear-gradient(135deg, var(--purple-mid), var(--purple-deep));
+    color:#fff;
+    box-shadow:0 4px 0 var(--purple-dark);
+    padding:8px 14px;
+    font-size:0.95rem;
+  }
+  .btn-save:active{ box-shadow:0 1px 0 var(--purple-dark); }
+  .btn-cancel-edit{
+    background:#e5e7eb;
+    color:#374151;
+    box-shadow:0 4px 0 #9ca3af;
+    padding:8px 14px;
+    font-size:0.95rem;
+  }
+  .btn-cancel-edit:active{ box-shadow:0 1px 0 #9ca3af; }
 
   /* ---------- Empty state ---------- */
   #emptyState{
@@ -393,14 +482,17 @@
 <script>
 /* ==========================================================
    NOTES ORGANIZER - Vanilla JS
-   Handles: add, view, search, delete, localStorage persistence
+   Handles: add, view, search, delete, localStorage persistence,
+   date & time stamps, inline editing, and drag & drop reordering.
    ========================================================== */
 
 // ---------- State ----------
 const STORAGE_KEY = 'notesOrganizerData';
-let notes = loadNotes();          // array of {id, title, content}
+let notes = loadNotes();          // array of {id, title, content, createdAt}
 let searchQuery = '';             // current search text
 let pendingDeleteId = null;       // note id awaiting delete confirmation
+let editingId = null;             // ===== Edit Note ===== id of the note currently being edited (null = none)
+let draggedId = null;             // ===== Drag and Drop ===== id of the note card currently being dragged
 
 // ---------- DOM references ----------
 const noteForm = document.getElementById('noteForm');
@@ -432,6 +524,24 @@ function saveNotes(){
   localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
 }
 
+// ===== Date & Time =====
+// Builds a friendly timestamp string like "August 7, 2026 • 8:42 PM"
+function formatDateTime(date){
+  const months = ['January','February','March','April','May','June',
+                   'July','August','September','October','November','December'];
+  const month = months[date.getMonth()];
+  const day = date.getDate();
+  const year = date.getFullYear();
+
+  let hours = date.getHours();
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours ? hours : 12; // the hour '0' should be '12'
+
+  return `${month} ${day}, ${year} • ${hours}:${minutes} ${ampm}`;
+}
+
 // ---------- Rendering ----------
 function render(){
   const query = searchQuery.trim().toLowerCase();
@@ -458,26 +568,161 @@ function render(){
   visibleNotes.forEach((note, idx) => {
     const card = document.createElement('div');
     card.className = `note-card ${colorClasses[idx % colorClasses.length]}`;
+    card.dataset.id = note.id; // used by drag & drop to know which note this card represents
+
+    // ===== Drag and Drop =====
+    // Only allow dragging when we are NOT currently editing a note
+    card.draggable = editingId === null;
+
+    card.addEventListener('dragstart', (e) => {
+      draggedId = note.id;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+
+    card.addEventListener('dragend', () => {
+      draggedId = null;
+      card.classList.remove('dragging');
+      // clean up any leftover hover styling on all cards
+      document.querySelectorAll('.note-card.drag-over').forEach(c => c.classList.remove('drag-over'));
+    });
+
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault(); // required to allow dropping
+      if(draggedId !== null && draggedId !== note.id){
+        card.classList.add('drag-over');
+      }
+    });
+
+    card.addEventListener('dragleave', () => {
+      card.classList.remove('drag-over');
+    });
+
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('drag-over');
+      if(draggedId === null || draggedId === note.id) return;
+      reorderNotes(draggedId, note.id);
+    });
 
     const pin = document.createElement('span');
     pin.className = 'pin';
     pin.textContent = pins[idx % pins.length];
+    card.appendChild(pin);
 
-    const title = document.createElement('h3');
-    title.textContent = note.title;
+    if(editingId === note.id){
+      // ===== Edit Note ===== render editable fields instead of static text
+      const titleField = document.createElement('input');
+      titleField.type = 'text';
+      titleField.className = 'edit-title-input';
+      titleField.value = note.title;
+      titleField.maxLength = 60;
 
-    const content = document.createElement('p');
-    content.textContent = note.content;
+      const contentField = document.createElement('textarea');
+      contentField.className = 'edit-content-textarea';
+      contentField.value = note.content;
 
-    const delBtn = document.createElement('button');
-    delBtn.className = 'delete-btn';
-    delBtn.textContent = 'بیرۆکەکە بخە تەنەکەی خۆل 🗑️';
-    delBtn.title = '';
-    delBtn.addEventListener('click', () => askDelete(note.id, note.title));
+      const editActions = document.createElement('div');
+      editActions.className = 'edit-actions';
 
-    card.append(pin, title, content, delBtn);
+      const saveBtn = document.createElement('button');
+      saveBtn.className = 'btn-save';
+      saveBtn.type = 'button';
+      saveBtn.textContent = '💾 پاشەکەوتکردن';
+      saveBtn.addEventListener('click', () => {
+        const newTitle = titleField.value.trim();
+        if(!newTitle){
+          titleField.style.borderColor = '#f472b6';
+          setTimeout(() => titleField.style.borderColor = '', 900);
+          return;
+        }
+        saveEdit(note.id, newTitle, contentField.value.trim());
+      });
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.className = 'btn-cancel-edit';
+      cancelBtn.type = 'button';
+      cancelBtn.textContent = '❌ پاشگەزبوونەوە';
+      cancelBtn.addEventListener('click', () => {
+        editingId = null;
+        render();
+      });
+
+      editActions.append(saveBtn, cancelBtn);
+      card.append(titleField, contentField, editActions);
+    } else {
+      // Normal (non-editing) note display
+      const title = document.createElement('h3');
+      title.textContent = note.title;
+
+      const content = document.createElement('p');
+      content.textContent = note.content;
+
+      card.append(title, content);
+
+      // ===== Date & Time ===== show the timestamp at the bottom of the note
+      if(note.createdAt){
+        const dateEl = document.createElement('span');
+        dateEl.className = 'note-date';
+        dateEl.innerHTML = `<span>📅</span><span>${note.createdAt}</span>`;
+        card.appendChild(dateEl);
+      }
+
+      // Row holding the edit + delete buttons
+      const actions = document.createElement('div');
+      actions.className = 'note-actions';
+
+      // ===== Edit Note ===== edit button switches this card into edit mode
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn-icon';
+      editBtn.type = 'button';
+      editBtn.title = 'دەستکاریکردن';
+      editBtn.textContent = '✏️';
+      editBtn.addEventListener('click', () => {
+        editingId = note.id;
+        render();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-icon delete-btn';
+      delBtn.type = 'button';
+      delBtn.textContent = '🗑️';
+      delBtn.title = 'سڕینەوە';
+      delBtn.addEventListener('click', () => askDelete(note.id, note.title));
+
+      actions.append(editBtn, delBtn);
+      card.appendChild(actions);
+    }
+
     notesGrid.appendChild(card);
   });
+}
+
+// ===== Edit Note =====
+// Updates the note object with new title/content and turns off edit mode
+function saveEdit(id, newTitle, newContent){
+  const note = notes.find(n => n.id === id);
+  if(note){
+    note.title = newTitle;
+    note.content = newContent;
+    saveNotes();
+  }
+  editingId = null;
+  render();
+}
+
+// ===== Drag and Drop =====
+// Moves the dragged note to sit right before the target note, then saves the new order
+function reorderNotes(draggedNoteId, targetNoteId){
+  const fromIndex = notes.findIndex(n => n.id === draggedNoteId);
+  const toIndex = notes.findIndex(n => n.id === targetNoteId);
+  if(fromIndex === -1 || toIndex === -1) return;
+
+  const [movedNote] = notes.splice(fromIndex, 1);
+  notes.splice(toIndex, 0, movedNote);
+
+  saveNotes();
+  render();
 }
 
 // ---------- Add note ----------
@@ -497,7 +742,8 @@ noteForm.addEventListener('submit', (e) => {
   const newNote = {
     id: Date.now().toString() + Math.random().toString(16).slice(2),
     title,
-    content
+    content,
+    createdAt: formatDateTime(new Date()) // ===== Date & Time ===== stamp the note with when it was created
   };
 
   notes.unshift(newNote); // newest note first
